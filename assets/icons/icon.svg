@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E3A5F"/>
+      <stop offset="55%" stop-color="#D97B29"/>
+      <stop offset="100%" stop-color="#F2B84B"/>
+    </linearGradient>
+    <linearGradient id="busBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E65100"/>
+      <stop offset="50%" stop-color="#F57C00"/>
+      <stop offset="100%" stop-color="#B71C1C"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#263238"/>
+      <stop offset="60%" stop-color="#455A64"/>
+      <stop offset="100%" stop-color="#1C252B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#skyGrad)"/>
+  <circle cx="256" cy="240" r="140" fill="#FFE082" opacity="0.28"/>
+  <rect x="0" y="340" width="512" height="172" rx="0" fill="#2A2623"/>
+  <polygon points="150,340 362,340 490,512 22,512" fill="#3B3835"/>
+  <line x1="256" y1="355" x2="256" y2="500" stroke="#F4B400" stroke-width="10" stroke-dasharray="28 22"/>
+  <!-- Modern Indian Coach Bus Front Silhouette -->
+  <rect x="116" y="102" width="280" height="270" rx="34" fill="url(#busBody)" stroke="#FFF3E0" stroke-width="6"/>
+  <!-- Roof AC Pod -->
+  <rect x="176" y="76" width="160" height="34" rx="12" fill="#ECEFF1"/>
+  <!-- Destination LED Board -->
+  <rect x="150" y="122" width="212" height="34" rx="6" fill="#101820"/>
+  <text x="256" y="145" font-family="sans-serif" font-weight="bold" font-size="18" fill="#FFB300" text-anchor="middle" letter-spacing="2">NH-48 BHARAT</text>
+  <!-- Panoramic Windshield -->
+  <rect x="136" y="168" width="240" height="106" rx="14" fill="url(#glass)" stroke="#B0BEC5" stroke-width="4"/>
+  <!-- Windshield reflection -->
+  <polygon points="148,176 230,176 185,266 148,266" fill="#FFFFFF" opacity="0.12"/>
+  <!-- Chrome grille & tricolor stripe -->
+  <rect x="138" y="290" width="236" height="8" rx="4" fill="#FF9800"/>
+  <rect x="138" y="299" width="236" height="7" rx="3" fill="#FFFFFF"/>
+  <rect x="138" y="307" width="236" height="8" rx="4" fill="#138808"/>
+  <!-- Headlights -->
+  <rect x="136" y="324" width="54" height="24" rx="8" fill="#FFF8E1" stroke="#37474F" stroke-width="3"/>
+  <rect x="322" y="324" width="54" height="24" rx="8" fill="#FFF8E1" stroke="#37474F" stroke-width="3"/>
+  <!-- Front grille -->
+  <rect x="206" y="324" width="100" height="24" rx="6" fill="#212121"/>
+  <!-- Tires -->
+  <rect x="134" y="370" width="46" height="34" rx="8" fill="#181818"/>
+  <rect x="332" y="370" width="46" height="34" rx="8" fill="#181818"/>
+  <!-- Side Mirrors -->
+  <rect x="86" y="182" width="20" height="66" rx="6" fill="#263238"/>
+  <rect x="406" y="182" width="20" height="66" rx="6" fill="#263238"/>
+  <path d="M106 192 L120 198 M406 192 L392 198" stroke="#263238" stroke-width="8" stroke-linecap="round"/>
+</svg>
