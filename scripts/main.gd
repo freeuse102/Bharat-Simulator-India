@@ -15,6 +15,10 @@ var hud: MobileHUD
 
 
 func _ready() -> void:
+	if OS.has_feature("mobile") or OS.get_name() == "Android":
+		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
 	mats = PBRMaterialLibrary.new()
 	route = RouteData.new()
 

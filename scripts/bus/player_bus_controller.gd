@@ -25,6 +25,7 @@ var _was_heavy_braking: bool = false
 var _horn_emit_timer: float = 0.0
 var _current_s: float = 36.0
 var _rpm: float = 650.0
+var _dust_emitters: Array[GPUParticles3D] = []
 
 
 func setup(route_data: RouteData, material_lib: PBRMaterialLibrary) -> void:
@@ -81,6 +82,55 @@ func _build_wheels() -> void:
 		w.damping_relaxation = 5.4
 		add_child(w)
 		BusMeshBuilder.build_wheel_mesh(w, mats, bool(spec["left"]))
+
+		# Attach sunlit tire dust / damp mist GPUParticles3D trail to every rear wheel
+		if bool(spec["drive"]):
+			var p: GPUParticles3D = _make_tire_dust_emitter()
+			p.position = (spec["pos"] as Vector3) + Vector3(0.0, -0.34, -0.58)
+			add_child(p)
+			_dust_emitters.append(p)
+
+
+func _make_tire_dust_emitter() -> GPUParticles3D:
+	var gp: GPUParticles3D = GPUParticles3D.new()
+	gp.amount = 18
+	gp.lifetime = 0.85
+	gp.preprocess = 0.0
+	gp.speed_scale = 1.0
+	gp.explosiveness = 0.0
+	gp.randomness = 0.35
+	gp.local_coords = false
+	gp.emitting = false
+	gp.visibility_aabb = AABB(Vector3(-4.0, -2.0, -10.0), Vector3(8.0, 5.0, 14.0))
+
+	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	pm.direction = Vector3(0.0, 0.35, -1.0)
+	pm.spread = 24.0
+	pm.initial_velocity_min = 0.8
+	pm.initial_velocity_max = 2.6
+	pm.gravity = Vector3(0.0, 0.45, 0.0)
+	pm.damping_min = 0.6
+	pm.damping_max = 1.4
+	pm.scale_min = 0.55
+	pm.scale_max = 1.65
+
+	var grad: Gradient = Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
+	grad.colors = PackedColorArray([
+		Color(0.86, 0.72, 0.54, 0.0),
+		Color(0.88, 0.74, 0.56, 0.36),
+		Color(0.80, 0.68, 0.54, 0.0),
+	])
+	var gtex: GradientTexture1D = GradientTexture1D.new()
+	gtex.gradient = grad
+	pm.color_ramp = gtex
+	gp.process_material = pm
+
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = Vector2(0.85, 0.85)
+	qm.material = mats.dust_particle_mat
+	gp.draw_pass_1 = qm
+	return gp
 
 
 func reset_to_start() -> void:
@@ -283,11 +333,28 @@ func _update_visual_animations(delta: float, braking: bool) -> void:
 		hl_low_r.visible = (hl_lvl >= 1)
 		hl_high_l.visible = (hl_lvl == 2)
 		hl_high_r.visible = (hl_lvl == 2)
+	var beam_cones: Array = _refs["beam_cones"] as Array
+	for c_var: Variant in beam_cones:
+		var cone: MeshInstance3D = c_var as MeshInstance3D
+		if cone != null:
+			cone.visible = (hl_lvl >= 1)
+			var sc_len: float = 1.0 if hl_lvl == 1 else 1.48
+			cone.scale = Vector3(1.0, sc_len, 1.0)
 	var hl_mats: Array = _refs["headlight_mats"] as Array
 	for m_var: Variant in hl_mats:
 		var m: StandardMaterial3D = m_var as StandardMaterial3D
 		if m != null:
-			m.emission_energy_multiplier = 0.0 if hl_lvl == 0 else (3.6 if hl_lvl == 1 else 6.2)
+			m.emission_energy_multiplier = 0.0 if hl_lvl == 0 else (4.2 if hl_lvl == 1 else 6.8)
+
+	# Speed-proportional rear tire dust / damp mist trails
+	var spd_abs: float = absf(GameState.bus_speed_kmh)
+	var dust_active: bool = (spd_abs > 10.0) and (GameState.graphics_quality != GameState.GraphicsQuality.LOW)
+	var dust_ratio: float = clampf((spd_abs - 10.0) / 70.0, 0.12, 1.0)
+	for gp: GPUParticles3D in _dust_emitters:
+		if is_instance_valid(gp):
+			gp.emitting = dust_active
+			gp.amount_ratio = dust_ratio
+			gp.speed_scale = 0.7 + dust_ratio * 0.9
 
 	# Brake & Reverse emissive lights
 	var bm: StandardMaterial3D = _refs["brake_mat"] as StandardMaterial3D

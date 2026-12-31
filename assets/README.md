@@ -25,6 +25,7 @@ Drop seamless PBR textures in `res://assets/textures/`:
 - `asphalt_albedo.png` / `asphalt_normal.png` / `asphalt_roughness.png`
 - `mud_albedo.png` / `mud_normal.png`
 - `concrete_albedo.png` / `concrete_normal.png`
+- `sky_hdri.hdr` (optional equirectangular sunset HDRI overriding `PhysicalSkyMaterial`)
 
 Keep mobile textures ≤ 1024×1024 (ETC2/ASTC VRAM compression is enabled in `project.godot`).
 
