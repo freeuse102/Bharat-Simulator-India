@@ -15,6 +15,9 @@ on:
           - debug
           - release
 
+permissions:
+  contents: write
+
 env:
   GODOT_VERSION: "4.3"
   GODOT_RELEASE_NAME: "4.3-stable"
@@ -38,11 +41,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: ${{ env.ANDROID_COMPILE_SDK }}
-          build-tools: ${{ env.ANDROID_BUILD_TOOLS_VERSION }}
+      - name: Configure Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+          SDKMANAGER="$(find "${SDK_ROOT}/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "${SDKMANAGER}" ]; then
+            echo "ERROR: sdkmanager not found under ${SDK_ROOT}/cmdline-tools"
+            exit 1
+          fi
+          echo "Using sdkmanager: ${SDKMANAGER}"
+          yes | "${SDKMANAGER}" --licenses >/dev/null || true
+          "${SDKMANAGER}" "platform-tools" "platforms;android-${ANDROID_COMPILE_SDK}" "build-tools;${ANDROID_BUILD_TOOLS_VERSION}"
 
       - name: Cache Godot Engine & Export Templates
         id: cache-godot
@@ -80,13 +91,7 @@ jobs:
         run: |
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           mkdir -p ~/.config/godot
-          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/java_sdk_path = "${JAVA_HOME}"
-          export/android/android_sdk_path = "${ANDROID_HOME}"
-          EOF
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "${JAVA_HOME}" "${ANDROID_HOME}" > ~/.config/godot/editor_settings-4.3.tres
 
       - name: Prepare Signing Keystore
         env:
@@ -107,6 +112,8 @@ jobs:
             } >> ~/.config/godot/editor_settings-4.3.tres
           else
             echo "No release keystore secrets configured; generating signed debug keystore."
+            mkdir -p ~/.local/share/godot
+            rm -f ~/.local/share/godot/debug.keystore
             keytool -genkeypair -v \
               -keystore ~/.local/share/godot/debug.keystore \
               -storepass android \
@@ -116,11 +123,14 @@ jobs:
               -keysize 2048 \
               -validity 10000 \
               -dname "CN=Bharat Simulator India,OU=Mobile,O=BharatSim,L=Jaipur,S=RJ,C=IN"
-            echo "export/android/debug_keystore = \"$HOME/.local/share/godot/debug.keystore\"" >> ~/.config/godot/editor_settings-4.3.tres
-            echo "export/android/debug_keystore_user = \"androiddebugkey\"" >> ~/.config/godot/editor_settings-4.3.tres
-            echo "export/android/debug_keystore_pass = \"android\"" >> ~/.config/godot/editor_settings-4.3.tres
+            {
+              echo "export/android/debug_keystore = \"${HOME}/.local/share/godot/debug.keystore\""
+              echo "export/android/debug_keystore_user = \"androiddebugkey\""
+              echo "export/android/debug_keystore_pass = \"android\""
+            } >> ~/.config/godot/editor_settings-4.3.tres
             echo "BUILD_MODE=debug" >> "$GITHUB_ENV"
           fi
+          cat ~/.config/godot/editor_settings-4.3.tres
 
       - name: Import Project & Verify Scripts
         run: |
@@ -146,3 +156,16 @@ jobs:
           path: build/Bharat-Simulator-India.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish Direct Download Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Bharat Simulator India (Latest APK)"
+          body: |
+            Automated Android (`arm64-v8a`) APK build from commit `${{ github.sha }}`.
+
+            **Direct Download:** `Bharat-Simulator-India.apk`
+          files: build/Bharat-Simulator-India.apk
+          make_latest: "true"
