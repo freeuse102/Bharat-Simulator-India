@@ -46,6 +46,7 @@ var _quality_btns: Array[Button] = []
 
 
 func setup(player_bus: PlayerBusController, cam_rig: BusCameraRig, route_data: RouteData) -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	bus = player_bus
 	camera_rig = cam_rig
 	route = route_data
@@ -73,6 +74,7 @@ func _make_hud_btn(text: String, min_sz: Vector2, bg: Color = Color(0.07, 0.10, 
 	b.text = text
 	b.custom_minimum_size = min_sz
 	b.focus_mode = Control.FOCUS_NONE
+	b.process_mode = Node.PROCESS_MODE_ALWAYS
 	b.add_theme_font_size_override("font_size", font_sz)
 	b.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	b.add_theme_stylebox_override("normal", _glass_style(bg, Color(1.0, 1.0, 1.0, 0.22), 14))
@@ -83,6 +85,7 @@ func _make_hud_btn(text: String, min_sz: Vector2, bg: Color = Color(0.07, 0.10, 
 
 func _build_hud() -> void:
 	var root: Control = Control.new()
+	root.process_mode = Node.PROCESS_MODE_ALWAYS
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
@@ -140,31 +143,35 @@ func _build_hud() -> void:
 	tr_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	tr_bar.offset_right = -30
 	tr_bar.offset_top = 24
-	tr_bar.offset_left = -680
+	tr_bar.offset_left = -820
 	tr_bar.alignment = BoxContainer.ALIGNMENT_END
 	tr_bar.add_theme_constant_override("separation", 12)
 	root.add_child(tr_bar)
 
-	var btn_cam: Button = _make_hud_btn("CAM", Vector2(92, 64), Color(0.08, 0.12, 0.18, 0.72), 18)
+	var btn_recover: Button = _make_hud_btn("RECOVER", Vector2(118, 64), Color(0.62, 0.34, 0.06, 0.82), 16)
+	btn_recover.pressed.connect(func() -> void: bus.recover_to_road())
+	tr_bar.add_child(btn_recover)
+
+	var btn_cam: Button = _make_hud_btn("CAM", Vector2(88, 64), Color(0.08, 0.12, 0.18, 0.72), 18)
 	btn_cam.pressed.connect(func() -> void: camera_rig.cycle_camera())
 	tr_bar.add_child(btn_cam)
 
-	_btn_hl = _make_hud_btn("LIGHTS", Vector2(108, 64), Color(0.08, 0.12, 0.18, 0.72), 17)
+	_btn_hl = _make_hud_btn("LIGHTS", Vector2(104, 64), Color(0.08, 0.12, 0.18, 0.72), 17)
 	_btn_hl.pressed.connect(func() -> void: bus.cycle_headlights())
 	tr_bar.add_child(_btn_hl)
 
-	_btn_door = _make_hud_btn("DOOR", Vector2(96, 64), Color(0.08, 0.12, 0.18, 0.72), 17)
+	_btn_door = _make_hud_btn("DOOR", Vector2(92, 64), Color(0.08, 0.12, 0.18, 0.72), 17)
 	_btn_door.pressed.connect(func() -> void: bus.toggle_door())
 	tr_bar.add_child(_btn_door)
 
-	_btn_mute = _make_hud_btn("SFX", Vector2(82, 64), Color(0.08, 0.12, 0.18, 0.72), 17)
+	_btn_mute = _make_hud_btn("SFX", Vector2(78, 64), Color(0.08, 0.12, 0.18, 0.72), 17)
 	_btn_mute.pressed.connect(func() -> void:
 		AudioManager.set_muted(not AudioManager.muted)
 		_btn_mute.text = "MUTE" if AudioManager.muted else "SFX"
 	)
 	tr_bar.add_child(_btn_mute)
 
-	_btn_quality = _make_hud_btn("MED", Vector2(86, 64), Color(0.10, 0.14, 0.20, 0.72), 17)
+	_btn_quality = _make_hud_btn("MED", Vector2(82, 64), Color(0.10, 0.14, 0.20, 0.72), 17)
 	_btn_quality.pressed.connect(func() -> void: GameState.cycle_graphics_quality())
 	tr_bar.add_child(_btn_quality)
 
@@ -309,23 +316,27 @@ func _build_hud() -> void:
 
 func _build_pause_overlay(parent: Control) -> void:
 	_pause_overlay = ColorRect.new()
+	_pause_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	_pause_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause_overlay.color = Color(0.02, 0.04, 0.07, 0.66)
+	_pause_overlay.color = Color(0.02, 0.04, 0.07, 0.72)
+	_pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_pause_overlay.visible = false
 	parent.add_child(_pause_overlay)
 
 	var card: PanelContainer = PanelContainer.new()
+	card.process_mode = Node.PROCESS_MODE_ALWAYS
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -310
-	card.offset_right = 310
-	card.offset_top = -245
-	card.offset_bottom = 245
-	card.add_theme_stylebox_override("panel", _glass_style(Color(0.07, 0.10, 0.15, 0.94), Color(0.96, 0.62, 0.16, 0.58), 22))
+	card.offset_left = -330
+	card.offset_right = 330
+	card.offset_top = -275
+	card.offset_bottom = 275
+	card.add_theme_stylebox_override("panel", _glass_style(Color(0.07, 0.10, 0.15, 0.96), Color(0.96, 0.62, 0.16, 0.68), 22))
 	_pause_overlay.add_child(card)
 
 	var v: VBoxContainer = VBoxContainer.new()
+	v.process_mode = Node.PROCESS_MODE_ALWAYS
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 18)
+	v.add_theme_constant_override("separation", 16)
 	card.add_child(v)
 
 	var title: Label = Label.new()
@@ -342,11 +353,12 @@ func _build_pause_overlay(parent: Control) -> void:
 	v.add_child(sub_steer)
 
 	var sm_row: HBoxContainer = HBoxContainer.new()
+	sm_row.process_mode = Node.PROCESS_MODE_ALWAYS
 	sm_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	sm_row.add_theme_constant_override("separation", 14)
 	var sm_names: Array[String] = ["WHEEL", "TILT", "ARROWS"]
 	for i: int in range(3):
-		var sb: Button = _make_hud_btn(sm_names[i], Vector2(156, 58), Color(0.12, 0.16, 0.22, 0.9), 18)
+		var sb: Button = _make_hud_btn(sm_names[i], Vector2(162, 58), Color(0.12, 0.16, 0.22, 0.94), 18)
 		var mode_idx: int = i
 		sb.pressed.connect(func() -> void: GameState.set_steering_mode(mode_idx as GameState.SteeringMode))
 		sm_row.add_child(sb)
@@ -360,26 +372,42 @@ func _build_pause_overlay(parent: Control) -> void:
 	v.add_child(sub_q)
 
 	var q_row: HBoxContainer = HBoxContainer.new()
+	q_row.process_mode = Node.PROCESS_MODE_ALWAYS
 	q_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	q_row.add_theme_constant_override("separation", 14)
 	var q_names: Array[String] = ["LOW", "MEDIUM", "HIGH"]
 	for i: int in range(3):
-		var qb: Button = _make_hud_btn(q_names[i], Vector2(156, 58), Color(0.12, 0.16, 0.22, 0.9), 18)
+		var qb: Button = _make_hud_btn(q_names[i], Vector2(162, 58), Color(0.12, 0.16, 0.22, 0.94), 18)
 		var q_idx: int = i
 		qb.pressed.connect(func() -> void: GameState.set_graphics_quality(q_idx as GameState.GraphicsQuality))
 		q_row.add_child(qb)
 		_quality_btns.append(qb)
 	v.add_child(q_row)
 
+	var btn_recover_menu: Button = _make_hud_btn("RECOVER BUS TO ROAD", Vector2(514, 56), Color(0.68, 0.38, 0.06, 0.94), 19)
+	btn_recover_menu.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn_recover_menu.pressed.connect(func() -> void:
+		bus.recover_to_road()
+		_set_paused(false)
+	)
+	v.add_child(btn_recover_menu)
+
 	var act_row: HBoxContainer = HBoxContainer.new()
+	act_row.process_mode = Node.PROCESS_MODE_ALWAYS
 	act_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	act_row.add_theme_constant_override("separation", 18)
-	var btn_resume: Button = _make_hud_btn("RESUME DRIVE", Vector2(236, 66), Color(0.10, 0.48, 0.24, 0.94), 20)
-	btn_resume.pressed.connect(_toggle_pause)
-	var btn_reset: Button = _make_hud_btn("RESTART ROUTE", Vector2(236, 66), Color(0.58, 0.18, 0.12, 0.94), 20)
+	var btn_resume: Button = _make_hud_btn("RESUME DRIVE", Vector2(248, 66), Color(0.10, 0.50, 0.24, 0.96), 20)
+	btn_resume.pressed.connect(func() -> void: _set_paused(false))
+	var btn_reset: Button = _make_hud_btn("RESTART ROUTE", Vector2(248, 66), Color(0.62, 0.18, 0.12, 0.96), 20)
 	btn_reset.pressed.connect(func() -> void:
-		bus.reset_to_start()
-		_toggle_pause()
+		_set_paused(false)
+		GameState.touch_throttle = 0.0
+		GameState.touch_brake = 0.0
+		GameState.touch_steer = 0.0
+		GameState.horn_active = false
+		AudioManager.set_horn_active(false)
+		GameState.reset_route_progress()
+		get_tree().reload_current_scene()
 	)
 	act_row.add_child(btn_resume)
 	act_row.add_child(btn_reset)
@@ -388,12 +416,14 @@ func _build_pause_overlay(parent: Control) -> void:
 
 func _build_route_complete_overlay(parent: Control) -> void:
 	_route_done_overlay = ColorRect.new()
+	_route_done_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	_route_done_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_route_done_overlay.color = Color(0.02, 0.05, 0.04, 0.70)
+	_route_done_overlay.color = Color(0.02, 0.05, 0.04, 0.72)
 	_route_done_overlay.visible = false
 	parent.add_child(_route_done_overlay)
 
 	var card: PanelContainer = PanelContainer.new()
+	card.process_mode = Node.PROCESS_MODE_ALWAYS
 	card.set_anchors_preset(Control.PRESET_CENTER)
 	card.offset_left = -290
 	card.offset_right = 290
@@ -403,6 +433,7 @@ func _build_route_complete_overlay(parent: Control) -> void:
 	_route_done_overlay.add_child(card)
 
 	var v: VBoxContainer = VBoxContainer.new()
+	v.process_mode = Node.PROCESS_MODE_ALWAYS
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 20)
 	card.add_child(v)
@@ -418,7 +449,10 @@ func _build_route_complete_overlay(parent: Control) -> void:
 	btn_again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	btn_again.pressed.connect(func() -> void:
 		_route_done_overlay.visible = false
-		bus.reset_to_start()
+		get_tree().paused = false
+		GameState.paused = false
+		GameState.reset_route_progress()
+		get_tree().reload_current_scene()
 	)
 	v.add_child(btn_again)
 
@@ -441,7 +475,10 @@ func _update_steering_mode_ui(mode: GameState.SteeringMode) -> void:
 	_arrows_box.visible = (mode == GameState.SteeringMode.BUTTONS)
 	for i: int in range(_steer_mode_btns.size()):
 		var active: bool = (i == int(mode))
-		_steer_mode_btns[i].modulate = Color(1.0, 0.85, 0.45) if active else Color(0.82, 0.86, 0.92)
+		var bg: Color = Color(0.76, 0.42, 0.06, 0.96) if active else Color(0.12, 0.16, 0.22, 0.94)
+		var brd: Color = Color(1.0, 0.88, 0.42, 0.95) if active else Color(1.0, 1.0, 1.0, 0.22)
+		_steer_mode_btns[i].add_theme_stylebox_override("normal", _glass_style(bg, brd, 14))
+		_steer_mode_btns[i].modulate = Color.WHITE
 
 
 func _update_quality_ui(q: GameState.GraphicsQuality) -> void:
@@ -449,17 +486,25 @@ func _update_quality_ui(q: GameState.GraphicsQuality) -> void:
 	_btn_quality.text = labels[int(q)]
 	for i: int in range(_quality_btns.size()):
 		var active: bool = (i == int(q))
-		_quality_btns[i].modulate = Color(1.0, 0.85, 0.45) if active else Color(0.82, 0.86, 0.92)
+		var bg: Color = Color(0.76, 0.42, 0.06, 0.96) if active else Color(0.12, 0.16, 0.22, 0.94)
+		var brd: Color = Color(1.0, 0.88, 0.42, 0.95) if active else Color(1.0, 1.0, 1.0, 0.22)
+		_quality_btns[i].add_theme_stylebox_override("normal", _glass_style(bg, brd, 14))
+		_quality_btns[i].modulate = Color.WHITE
 
 
-func _toggle_pause() -> void:
-	GameState.paused = not GameState.paused
-	get_tree().paused = GameState.paused
-	_pause_overlay.visible = GameState.paused
-	if GameState.paused:
+func _set_paused(should_pause: bool) -> void:
+	GameState.paused = should_pause
+	get_tree().paused = should_pause
+	_pause_overlay.visible = should_pause
+	if should_pause:
 		GameState.touch_throttle = 0.0
 		GameState.touch_brake = 0.0
 		GameState.horn_active = false
+		AudioManager.set_horn_active(false)
+
+
+func _toggle_pause() -> void:
+	_set_paused(not GameState.paused)
 
 
 func _unhandled_input(event: InputEvent) -> void:

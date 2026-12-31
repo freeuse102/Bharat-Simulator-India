@@ -48,6 +48,8 @@ var _wind_lp: float = 0.0
 var _rng_state: int = 123456789
 
 var _brake_hiss_env: float = 0.0
+var _crash_env: float = 0.0
+var _crash_thud_phase: float = 0.0
 var _indicator_click_env: float = 0.0
 var _indicator_click_pitch: float = 950.0
 var _horn_time: float = 0.0
@@ -165,6 +167,13 @@ func play_air_brake(intensity: float = 0.8) -> void:
 		_air_brake_player.play()
 	else:
 		_brake_hiss_env = clampf(maxf(_brake_hiss_env, intensity), 0.0, 1.0)
+
+
+func play_crash_impact(intensity: float = 0.8) -> void:
+	if muted:
+		return
+	_crash_env = clampf(maxf(_crash_env, intensity), 0.0, 1.0)
+	_crash_thud_phase = 0.0
 
 
 func play_indicator_click(high_tone: bool) -> void:
@@ -300,6 +309,14 @@ func _fill_procedural_buffer() -> void:
 			var hp: float = raw_n - _wind_lp
 			sample += hp * _brake_hiss_env * 0.22
 			_brake_hiss_env *= 0.99972
+
+		# 3b. Metallic crash / guardrail scrape impact
+		if _crash_env > 0.003:
+			_crash_thud_phase = fmod(_crash_thud_phase + 72.0 * inv_sr, 1.0)
+			var thud: float = sin(_crash_thud_phase * TAU) * 0.65
+			var metal_ring: float = sin(_crash_thud_phase * TAU * 7.3) * 0.28 + raw_n * 0.72
+			sample += (thud + metal_ring * 0.68) * _crash_env * 0.36
+			_crash_env *= 0.99935
 
 		# 4. Indicator relay click-clack
 		if _indicator_click_env > 0.002:

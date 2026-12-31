@@ -21,6 +21,8 @@ var _last_touch_index: int = -1
 var _smooth_chase_pos: Vector3 = Vector3.ZERO
 var _smooth_look_pos: Vector3 = Vector3.ZERO
 var _initialized: bool = false
+var _shake_strength: float = 0.0
+var _shake_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func setup(bus: Node3D, mats: PBRMaterialLibrary) -> void:
@@ -35,6 +37,7 @@ func setup(bus: Node3D, mats: PBRMaterialLibrary) -> void:
 
 	_setup_mirrors(mats)
 	GameState.camera_mode_changed.connect(_on_mode_changed)
+	GameState.crash_impact.connect(add_shake)
 	_on_mode_changed(GameState.camera_mode)
 
 
@@ -116,6 +119,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_orbit_idle_timer = 0.0
 
 
+func add_shake(amount: float) -> void:
+	_shake_strength = clampf(maxf(_shake_strength, amount), 0.0, 1.0)
+
+
 func _physics_process(delta: float) -> void:
 	if target_bus == null or active_cam == null:
 		return
@@ -128,6 +135,15 @@ func _physics_process(delta: float) -> void:
 			_update_cockpit(bus_xf)
 		GameState.CameraMode.BUMPER:
 			_update_bumper(bus_xf)
+
+	if _shake_strength > 0.004:
+		var amp: float = _shake_strength * _shake_strength * 0.42
+		active_cam.global_position += Vector3(
+			_shake_rng.randf_range(-amp, amp),
+			_shake_rng.randf_range(-amp * 0.7, amp * 0.7),
+			_shake_rng.randf_range(-amp * 0.4, amp * 0.4)
+		)
+		_shake_strength = maxf(0.0, _shake_strength - delta * 2.8)
 
 
 func _update_chase(bus_xf: Transform3D, delta: float) -> void:

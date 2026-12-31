@@ -19,6 +19,15 @@ func _ready() -> void:
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE)
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
+	get_tree().paused = false
+	GameState.paused = false
+	GameState.touch_throttle = 0.0
+	GameState.touch_brake = 0.0
+	GameState.touch_steer = 0.0
+	GameState.touch_handbrake = false
+	GameState.horn_active = false
+	AudioManager.set_horn_active(false)
+
 	mats = PBRMaterialLibrary.new()
 	route = RouteData.new()
 

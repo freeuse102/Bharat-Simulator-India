@@ -97,7 +97,8 @@ func _build_pine_foliage_mesh() -> ArrayMesh:
 		for p: int in range(planes):
 			var angle: float = (float(p) / float(planes)) * PI
 			var dir: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
-			var norm: Vector3 = Vector3(-sin(angle), 0.25, cos(angle)).normalized()
+			var radial_n: Vector3 = Vector3(-sin(angle), 0.0, cos(angle))
+			var norm: Vector3 = (radial_n * 0.35 + Vector3.UP * 0.94).normalized()
 			var bl: Vector3 = -dir * r + Vector3.UP * y_bot
 			var br: Vector3 = dir * r + Vector3.UP * y_bot
 			var tr: Vector3 = dir * (r * 0.65) + Vector3.UP * y_top
@@ -118,7 +119,7 @@ func _build_crossed_bush_mesh() -> ArrayMesh:
 	for p: int in range(3):
 		var a: float = float(p) * (PI / 3.0)
 		var d: Vector3 = Vector3(cos(a), 0.0, sin(a)) * 1.15
-		var n: Vector3 = Vector3(-sin(a), 0.4, cos(a)).normalized()
+		var n: Vector3 = (Vector3(-sin(a), 0.0, cos(a)) * 0.35 + Vector3.UP * 0.94).normalized()
 		st.set_normal(n); st.set_uv(Vector2(0.0, 1.0)); st.add_vertex(-d)
 		st.set_normal(n); st.set_uv(Vector2(1.0, 1.0)); st.add_vertex(d)
 		st.set_normal(n); st.set_uv(Vector2(1.0, 0.0)); st.add_vertex(d + Vector3.UP * 1.65)
@@ -150,6 +151,19 @@ func _build_valley_river_and_backdrop() -> void:
 	floor_mi.position = Vector3(0.0, -28.0, RouteData.TOTAL_LENGTH * 0.5)
 	floor_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(floor_mi)
+
+	# Solid valley-floor safety collider so nothing can ever fall into infinite void
+	var floor_body: StaticBody3D = StaticBody3D.new()
+	floor_body.name = "HorizonFloorBody"
+	floor_body.collision_layer = 1
+	floor_body.collision_mask = 0
+	floor_body.position = Vector3(0.0, -29.0, RouteData.TOTAL_LENGTH * 0.5)
+	var fcs: CollisionShape3D = CollisionShape3D.new()
+	var fbox: BoxShape3D = BoxShape3D.new()
+	fbox.size = Vector3(2400.0, 2.0, 5600.0)
+	fcs.shape = fbox
+	floor_body.add_child(fcs)
+	add_child(floor_body)
 
 
 func _process(_delta: float) -> void:
@@ -350,6 +364,7 @@ func _build_road_and_mountain_gorge(chunk: Node3D, s_start: float, s_end: float)
 	chunk.add_child(road_mi)
 
 	var road_body: StaticBody3D = StaticBody3D.new()
+	road_body.name = "RoadBody"
 	road_body.collision_layer = 1
 	road_body.collision_mask = 0
 	var road_col: CollisionShape3D = CollisionShape3D.new()
@@ -365,6 +380,16 @@ func _build_road_and_mountain_gorge(chunk: Node3D, s_start: float, s_end: float)
 	terr_mi.material_override = mats.terrain_mat
 	terr_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chunk.add_child(terr_mi)
+
+	# Solid ConcavePolygonShape3D collision for EVERY mountain cliff, shoulder & gorge slope
+	var terr_body: StaticBody3D = StaticBody3D.new()
+	terr_body.name = "MountainTerrainBody"
+	terr_body.collision_layer = 1
+	terr_body.collision_mask = 0
+	var terr_col: CollisionShape3D = CollisionShape3D.new()
+	terr_col.shape = terr_mesh.create_trimesh_shape()
+	terr_body.add_child(terr_col)
+	chunk.add_child(terr_body)
 
 
 func _add_quad(
@@ -487,7 +512,20 @@ func _build_median_and_mountain_bollards(chunk: Node3D, s_start: float, s_end: f
 			if skip_dhaba_pullin and absf(ps - RouteData.DHABA_CENTER_S) < 38.0:
 				mm_para.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ZERO), Vector3.ZERO))
 			else:
-				mm_para.set_instance_transform(i, route.get_transform(ps, 10.15, 0.26, true))
+				var px_xf: Transform3D = route.get_transform(ps, 10.15, 0.26, true)
+				mm_para.set_instance_transform(i, px_xf)
+				# Solid mountain retaining wall & bollard safety barrier collider
+				var p_body: StaticBody3D = StaticBody3D.new()
+				p_body.name = "ParapetWall"
+				p_body.collision_layer = 1
+				p_body.collision_mask = 0
+				p_body.transform = route.get_transform(ps, 9.95, 0.65, true)
+				var pcs: CollisionShape3D = CollisionShape3D.new()
+				var pshape: BoxShape3D = BoxShape3D.new()
+				pshape.size = Vector3(0.65, 1.30, 10.0)
+				pcs.shape = pshape
+				p_body.add_child(pcs)
+				chunk.add_child(p_body)
 
 		var mmi_para: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi_para.multimesh = mm_para
@@ -513,6 +551,18 @@ func _build_median_and_mountain_bollards(chunk: Node3D, s_start: float, s_end: f
 			var s_mid: float = s_start + (float(i) + 0.5) * step
 			mm_rail.set_instance_transform(i, route.get_transform(s_mid, -9.55, 0.68, true))
 			mm_post.set_instance_transform(i, route.get_transform(s_mid, -9.55, 0.48, false))
+			# Solid guardrail collision barrier
+			var g_body: StaticBody3D = StaticBody3D.new()
+			g_body.name = "Guardrail"
+			g_body.collision_layer = 1
+			g_body.collision_mask = 0
+			g_body.transform = route.get_transform(s_mid, -9.60, 0.65, true)
+			var gcs: CollisionShape3D = CollisionShape3D.new()
+			var gshape: BoxShape3D = BoxShape3D.new()
+			gshape.size = Vector3(0.42, 1.25, 10.0)
+			gcs.shape = gshape
+			g_body.add_child(gcs)
+			chunk.add_child(g_body)
 
 		var mmi_rail: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi_rail.multimesh = mm_rail
@@ -549,8 +599,23 @@ func _build_electric_poles_and_wires(chunk: Node3D, s_start: float, s_end: float
 		var sp: float = s_start + (float(i) + 0.5) * pole_step
 		for side: float in [-1.0, 1.0]:
 			var px: float = (10.8 if not is_town else 10.6) * side
-			mm_poles.set_instance_transform(idx, route.get_transform(sp, px, 4.2, false))
+			var pole_xf: Transform3D = route.get_transform(sp, px, 4.2, false)
+			mm_poles.set_instance_transform(idx, pole_xf)
 			idx += 1
+
+			# Solid electric pole collider
+			var pole_body: StaticBody3D = StaticBody3D.new()
+			pole_body.name = "ElectricPole"
+			pole_body.collision_layer = 1
+			pole_body.collision_mask = 0
+			pole_body.transform = pole_xf
+			var pcs: CollisionShape3D = CollisionShape3D.new()
+			var pshape: CylinderShape3D = CylinderShape3D.new()
+			pshape.radius = 0.22
+			pshape.height = 8.4
+			pcs.shape = pshape
+			pole_body.add_child(pcs)
+			chunk.add_child(pole_body)
 
 			var arm: MeshInstance3D = MeshInstance3D.new()
 			var am: BoxMesh = BoxMesh.new()
@@ -601,8 +666,51 @@ func _build_electric_poles_and_wires(chunk: Node3D, s_start: float, s_end: float
 	chunk.add_child(mmi_poles)
 
 
+func _sample_exact_terrain_y(s: float, lat_abs: float, side: float) -> float:
+	# Match exact rendered mesh vertex chords in _build_road_and_mountain_gorge
+	var half_r: float = RouteData.HALF_ROAD
+	var lat_samples: Array[float] = [
+		half_r, half_r + 3.5, half_r + 12.0, half_r + 26.0,
+		half_r + 44.0, half_r + 68.0, half_r + 102.0, half_r + 144.0, TERRAIN_HALF_WIDTH
+	]
+	var clamped_lat: float = clampf(lat_abs, half_r, TERRAIN_HALF_WIDTH)
+	var b_idx: int = 0
+	for k: int in range(lat_samples.size() - 1):
+		if clamped_lat >= lat_samples[k] and clamped_lat <= lat_samples[k + 1]:
+			b_idx = k
+			break
+	var d_in: float = lat_samples[b_idx]
+	var d_out: float = lat_samples[b_idx + 1]
+	var t_lat: float = clampf((clamped_lat - d_in) / maxf(0.001, d_out - d_in), 0.0, 1.0)
+
+	# Snap along spline segment step so height sits precisely on rendered triangle chord
+	var seg_step: float = RouteData.CHUNK_LENGTH / float(ROAD_SEGMENTS_PER_CHUNK)
+	var s0: float = floor(s / seg_step) * seg_step
+	var s1: float = s0 + seg_step
+	var t_s: float = clampf((s - s0) / seg_step, 0.0, 1.0)
+
+	var p0: Vector3 = route.get_point(s0)
+	var p1: Vector3 = route.get_point(s1)
+	var l0: Vector3 = route.get_left(s0)
+	var l1: Vector3 = route.get_left(s1)
+
+	var q0_in_b: Vector3 = p0 + l0 * (d_in * side)
+	var q0_out_b: Vector3 = p0 + l0 * (d_out * side)
+	var q1_in_b: Vector3 = p1 + l1 * (d_in * side)
+	var q1_out_b: Vector3 = p1 + l1 * (d_out * side)
+
+	var h00: float = p0.y + (-0.04 if b_idx == 0 else _mountain_height(s0, d_in, side, q0_in_b.x, q0_in_b.z))
+	var h01: float = p0.y + _mountain_height(s0, d_out, side, q0_out_b.x, q0_out_b.z)
+	var h10: float = p1.y + (-0.04 if b_idx == 0 else _mountain_height(s1, d_in, side, q1_in_b.x, q1_in_b.z))
+	var h11: float = p1.y + _mountain_height(s1, d_out, side, q1_out_b.x, q1_out_b.z)
+
+	var h_low: float = lerpf(h00, h01, t_lat)
+	var h_high: float = lerpf(h10, h11, t_lat)
+	return lerpf(h_low, h_high, t_s)
+
+
 func _build_pine_forest_multimesh(chunk: Node3D, chunk_id: int, s_start: float, s_end: float, zone: RouteData.ZoneType) -> void:
-	# Multi-layered Himalayan Deodar / Pine mountain forest using alpha-tested foliage cards!
+	# Multi-layered Himalayan Deodar / Pine mountain forest using sunlit alpha-tested foliage cards!
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 88900 + chunk_id * 421
 
@@ -635,11 +743,12 @@ func _build_pine_forest_multimesh(chunk: Node3D, chunk_id: int, s_start: float, 
 		elif zone == RouteData.ZoneType.TERMINAL and side > 0.0:
 			min_x = 26.0
 		var lat_abs: float = rng.randf_range(min_x, 86.0)
+		var sc: float = rng.randf_range(0.88, 1.80)
 		var base_road_xf: Transform3D = route.get_transform(ts, lat_abs * side, 0.0, false)
-		var ground_y: float = base_road_xf.origin.y + _mountain_height(ts, lat_abs, side, base_road_xf.origin.x, base_road_xf.origin.z)
-		var tree_pos: Vector3 = Vector3(base_road_xf.origin.x, ground_y - 0.5, base_road_xf.origin.z)
+		var ground_y: float = _sample_exact_terrain_y(ts, lat_abs, side)
+		# Sink trunk base cleanly into steep mountain slopes so zero trees ever float!
+		var tree_pos: Vector3 = Vector3(base_road_xf.origin.x, ground_y - (1.85 * sc), base_road_xf.origin.z)
 
-		var sc: float = rng.randf_range(0.85, 1.85)
 		var rot_y: float = rng.randf_range(0.0, TAU)
 		var b_tr: Basis = Basis(Vector3.UP, rot_y).scaled(Vector3(sc, sc, sc))
 		mm_trunks.set_instance_transform(i, Transform3D(b_tr, tree_pos + Vector3.UP * (4.4 * sc)))
@@ -648,18 +757,18 @@ func _build_pine_forest_multimesh(chunk: Node3D, chunk_id: int, s_start: float, 
 	var mmi_trunks: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi_trunks.multimesh = mm_trunks
 	mmi_trunks.material_override = mats.bark_mat
-	mmi_trunks.visibility_range_end = 420.0
+	mmi_trunks.visibility_range_end = 460.0
 	mmi_trunks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	chunk.add_child(mmi_trunks)
 
 	var mmi_foliage: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi_foliage.multimesh = mm_foliage
 	mmi_foliage.material_override = mats.pine_card_mat if (chunk_id % 2 == 0) else mats.pine_card_alt_mat
-	mmi_foliage.visibility_range_end = 480.0
+	mmi_foliage.visibility_range_end = 560.0
 	mmi_foliage.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	chunk.add_child(mmi_foliage)
 
-	# Alpha-tested shrub/bougainvillea cards hugging cliff ledges & road verges
+	# Alpha-tested shrub/bougainvillea cards hugging exact terrain slope
 	var bush_count: int = 26
 	var mm_bushes: MultiMesh = MultiMesh.new()
 	mm_bushes.transform_format = MultiMesh.TRANSFORM_3D
@@ -671,14 +780,14 @@ func _build_pine_forest_multimesh(chunk: Node3D, chunk_id: int, s_start: float, 
 		var b_min: float = 11.4 if zone == RouteData.ZoneType.HIGHWAY else 23.0
 		var lat_abs: float = rng.randf_range(b_min, 38.0)
 		var b_xf: Transform3D = route.get_transform(bs, lat_abs * side, 0.0, false)
-		var by: float = b_xf.origin.y + _mountain_height(bs, lat_abs, side, b_xf.origin.x, b_xf.origin.z)
+		var by: float = _sample_exact_terrain_y(bs, lat_abs, side)
 		var bsc: float = rng.randf_range(0.65, 1.45)
 		var bb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(bsc, bsc, bsc))
-		mm_bushes.set_instance_transform(i, Transform3D(bb, Vector3(b_xf.origin.x, by - 0.15, b_xf.origin.z)))
+		mm_bushes.set_instance_transform(i, Transform3D(bb, Vector3(b_xf.origin.x, by - (0.35 * bsc), b_xf.origin.z)))
 
 	var mmi_bushes: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi_bushes.multimesh = mm_bushes
 	mmi_bushes.material_override = mats.bougainvillea_mat if (chunk_id % 4 == 1) else mats.pine_card_alt_mat
-	mmi_bushes.visibility_range_end = 280.0
+	mmi_bushes.visibility_range_end = 340.0
 	mmi_bushes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chunk.add_child(mmi_bushes)

@@ -26,6 +26,8 @@ var _horn_emit_timer: float = 0.0
 var _current_s: float = 36.0
 var _rpm: float = 650.0
 var _dust_emitters: Array[GPUParticles3D] = []
+var _crash_cooldown: float = 0.0
+var _prev_velocity: Vector3 = Vector3.ZERO
 
 
 func setup(route_data: RouteData, material_lib: PBRMaterialLibrary) -> void:
@@ -38,12 +40,45 @@ func setup(route_data: RouteData, material_lib: PBRMaterialLibrary) -> void:
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0.0, 0.72, 0.15)
 	linear_damp = 0.08
-	angular_damp = 0.55
+	angular_damp = 0.52
+
+	# Realistic heavy coach bounce/friction material for wall, railing & cliff collisions
+	var phys_mat: PhysicsMaterial = PhysicsMaterial.new()
+	phys_mat.friction = 0.74
+	phys_mat.bounce = 0.14
+	physics_material_override = phys_mat
+
+	contact_monitor = true
+	max_contacts_reported = 8
+	body_entered.connect(_on_body_entered)
 
 	_build_collision()
 	_build_wheels()
 	_refs = BusMeshBuilder.build_coach(self, mats)
 	reset_to_start()
+
+
+func _on_body_entered(body: Node) -> void:
+	if _crash_cooldown > 0.0:
+		return
+	var impact_speed: float = _prev_velocity.length()
+	if impact_speed < 2.2:
+		return
+	var is_road: bool = (body.name == "RoadBody")
+	if is_road and absf(global_transform.basis.y.dot(Vector3.UP)) > 0.85:
+		return
+	var intensity: float = clampf(impact_speed / 22.0, 0.25, 1.0)
+	_trigger_crash(intensity, body.name != "MountainTerrainBody")
+
+
+func _trigger_crash(intensity: float, show_msg: bool = true) -> void:
+	_crash_cooldown = 0.45
+	AudioManager.play_crash_impact(intensity)
+	GameState.crash_impact.emit(intensity)
+	# Realistic speed bleed on solid impact
+	linear_velocity *= lerpf(0.88, 0.55, intensity)
+	if show_msg and intensity > 0.35:
+		GameState.emit_status("Impact! Stay on the highway!", 1.4)
 
 
 func _build_collision() -> void:
@@ -147,7 +182,26 @@ func reset_to_start() -> void:
 	_steer_angle = 0.0
 	GameState.bus_gear = GameState.Gear.DRIVE
 	GameState.reset_route_progress()
+	_prev_velocity = Vector3.ZERO
 	GameState.emit_status("Jaipur ISBT Terminal • Release brake & drive along NH-48!", 3.5)
+
+
+func recover_to_road() -> void:
+	if route == null:
+		return
+	var safe_s: float = clampf(_current_s, 18.0, RouteData.TOTAL_LENGTH - 24.0)
+	global_transform = route.get_transform(safe_s, RouteData.LANE_OUT_LEFT, 0.55, false)
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	engine_force = 0.0
+	brake = 0.0
+	steering = 0.0
+	_steer_angle = 0.0
+	_prev_velocity = Vector3.ZERO
+	GameState.touch_throttle = 0.0
+	GameState.touch_brake = 0.0
+	GameState.bus_gear = GameState.Gear.DRIVE
+	GameState.emit_status("Bus recovered safely to highway!", 2.2)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -207,6 +261,21 @@ func cycle_gear() -> void:
 
 func _physics_process(delta: float) -> void:
 	if route == null or GameState.paused:
+		return
+
+	if _crash_cooldown > 0.0:
+		_crash_cooldown = maxf(0.0, _crash_cooldown - delta)
+
+	# Detect sudden impulse velocity loss (wheel/chassis impacts against railings, poles, traffic)
+	var dv: float = (_prev_velocity - linear_velocity).length()
+	if _crash_cooldown <= 0.0 and dv > 5.8 and _prev_velocity.length() > 4.0:
+		_trigger_crash(clampf(dv / 16.0, 0.30, 1.0), true)
+	_prev_velocity = linear_velocity
+
+	# Auto-recover safely if the bus drives off a cliff and falls deep into a gorge
+	if global_position.y < route.get_road_y(_current_s) - 34.0:
+		recover_to_road()
+		GameState.emit_status("Fell into gorge — recovered back to highway!", 2.8)
 		return
 
 	# Read combined keyboard + mobile HUD touch inputs

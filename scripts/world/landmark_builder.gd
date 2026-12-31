@@ -127,7 +127,7 @@ func build_bus_terminal(parent: Node3D, s_center: float, title: String, side_sig
 	if _try_override("terminal.glb", root, Transform3D.IDENTITY):
 		return
 
-	var base_x: float = 15.2 * side_sign
+	var base_x: float = 16.6 * side_sign
 	# Raised concrete platform
 	_add_box(root, Vector3(9.5, 0.42, 46.0), Vector3(base_x, 0.21, 0.0), mats.concrete_mat, Vector3.ZERO, true, 360.0)
 	# Yellow-black platform edge kerb

@@ -111,11 +111,11 @@ func _build_pine_branch_texture(hue_shift: float) -> ImageTexture:
 		var sx: int = sz / 2 + int(sin(float(y) * 0.08) * 3.0)
 		for dx: int in range(-2, 3):
 			var px: int = clampi(sx + dx, 0, sz - 1)
-			img.set_pixel(px, y, Color(0.24, 0.17, 0.11, 1.0))
+			img.set_pixel(px, y, Color(0.29, 0.20, 0.12, 1.0))
 
-	# Fanning layered pine / deodar needle clusters
-	var base_dark: Color = Color(0.08 + hue_shift * 0.04, 0.19 + hue_shift * 0.05, 0.09, 1.0)
-	var base_tip: Color = Color(0.18 + hue_shift * 0.06, 0.34 + hue_shift * 0.06, 0.14, 1.0)
+	# Lush Himalayan pine / deodar needle clusters (#1b3b1e to #2d5a27 + sunlit tips)
+	var base_dark: Color = Color(0.11 + hue_shift * 0.04, 0.23 + hue_shift * 0.05, 0.12, 1.0)
+	var base_tip: Color = Color(0.22 + hue_shift * 0.06, 0.42 + hue_shift * 0.06, 0.18, 1.0)
 	for b: int in range(68):
 		var fy: float = rng.randf_range(12.0, float(sz - 10))
 		var width_env: float = clampf((fy / float(sz)) * 1.15, 0.18, 0.96)
@@ -530,31 +530,36 @@ func _build_standard_materials() -> void:
 	wood_mat = _make_pbr_std(Color(0.36, 0.22, 0.12), 223, 0.10, 0.84, 0.0, Vector3(1, 2, 1), 2.8)
 	charpai_mat = _make_pbr_std(Color(0.66, 0.50, 0.28), 229, 0.25, 0.92, 0.0, Vector3(3, 3, 3), 4.0)
 
-	bark_mat = _make_pbr_std(Color(0.24, 0.17, 0.12), 241, 0.16, 0.95, 0.0, Vector3(1, 2.5, 1), 5.2, true)
+	bark_mat = _make_pbr_std(Color(0.29, 0.20, 0.12), 241, 0.16, 0.92, 0.0, Vector3(1, 2.0, 1), 4.8, true)
+	bark_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 
-	# Alpha-tested Deodar / Pine Foliage Card Materials (replaces lollipop spheres!)
+	# Alpha-tested Deodar / Pine Foliage Card Materials (lush #1b3b1e - #2d5a27, sunlit wrap shading)
 	pine_card_mat = StandardMaterial3D.new()
+	pine_card_mat.albedo_color = Color(1.08, 1.12, 1.0)
 	pine_card_mat.albedo_texture = _build_pine_branch_texture(0.0)
 	pine_card_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	pine_card_mat.alpha_scissor_threshold = 0.42
+	pine_card_mat.alpha_scissor_threshold = 0.36
 	pine_card_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	pine_card_mat.roughness = 0.82
+	pine_card_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	pine_card_mat.roughness = 0.72
 	pine_card_mat.metallic = 0.0
 	pine_card_mat.backlight_enabled = true
-	pine_card_mat.backlight = Color(0.22, 0.30, 0.12)
+	pine_card_mat.backlight = Color(0.42, 0.62, 0.24)
 
 	pine_card_alt_mat = StandardMaterial3D.new()
+	pine_card_alt_mat.albedo_color = Color(1.12, 1.14, 1.0)
 	pine_card_alt_mat.albedo_texture = _build_pine_branch_texture(1.0)
 	pine_card_alt_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	pine_card_alt_mat.alpha_scissor_threshold = 0.42
+	pine_card_alt_mat.alpha_scissor_threshold = 0.36
 	pine_card_alt_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	pine_card_alt_mat.roughness = 0.78
+	pine_card_alt_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	pine_card_alt_mat.roughness = 0.70
 	pine_card_alt_mat.metallic = 0.0
 	pine_card_alt_mat.backlight_enabled = true
-	pine_card_alt_mat.backlight = Color(0.26, 0.34, 0.14)
+	pine_card_alt_mat.backlight = Color(0.46, 0.66, 0.26)
 
-	bush_mat = _make_pbr_std(Color(0.22, 0.32, 0.13), 263, 0.18, 0.86, 0.0, Vector3(2, 2, 2), 2.8)
-	bougainvillea_mat = _make_pbr_std(Color(0.76, 0.14, 0.42), 269, 0.20, 0.76, 0.0, Vector3(2, 2, 2), 2.6)
+	bush_mat = _make_pbr_std(Color(0.24, 0.38, 0.16), 263, 0.18, 0.84, 0.0, Vector3(2, 2, 2), 2.8)
+	bougainvillea_mat = _make_pbr_std(Color(0.78, 0.16, 0.44), 269, 0.20, 0.76, 0.0, Vector3(2, 2, 2), 2.6)
 
 	highway_green_sign_mat = _make_pbr_std(Color(0.05, 0.36, 0.18), 277, 0.08, 0.34, 0.18, Vector3(1, 1, 1), 0.6)
 	toll_blue_mat = _make_pbr_std(Color(0.08, 0.28, 0.62), 281, 0.08, 0.34, 0.28, Vector3(1, 1, 1), 0.6)
@@ -617,7 +622,7 @@ func _build_standard_materials() -> void:
 		Color(0.82, 0.46, 0.10),
 	]
 	for i: int in range(awn_colors.size()):
-		awning_mats.append(_make_pbr_std(awn_colors[i], 400 + i * 13, 0.16, 0.56, 0.38, Vector3(4, 1, 1), 2.5))
+		awning_mats.append(_make_pbr_std(awn_colors[i], 400 + i * 13, 0.12, 0.56, 0.32, Vector3(0.45, 0.45, 0.45), 1.8, true))
 
 
 func make_emissive(color: Color, energy: float = 2.5, base: Color = Color(-1, -1, -1)) -> StandardMaterial3D:

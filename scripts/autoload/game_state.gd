@@ -12,6 +12,7 @@ signal horn_triggered(world_position: Vector3)
 signal bus_stop_reached(stop_index: int, stop_name: String)
 signal route_completed()
 signal status_message(text: String, duration: float)
+signal crash_impact(intensity: float)
 
 var graphics_quality: GraphicsQuality = GraphicsQuality.MEDIUM
 var steering_mode: SteeringMode = SteeringMode.WHEEL
